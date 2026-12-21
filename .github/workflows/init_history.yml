@@ -1,0 +1,35 @@
+name: Init 20-Day History
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  init-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests pandas tabulate
+
+      - name: Backfill 22 trading days history
+        run: python init_history.py
+
+      - name: Run screener immediately
+        run: python screener.py
+
+      - name: Commit and push history & report
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add market_history.csv README.md
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Initialize 20-day history and first report" && git push)
