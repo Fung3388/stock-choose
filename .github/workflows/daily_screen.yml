@@ -1,0 +1,35 @@
+name: Daily TWSE & TPEx Screener
+
+on:
+  schedule:
+    # 台灣時間 15:30 (UTC 07:30)，週一至週五執行
+    - cron: '30 7 * * 1-5'
+  workflow_dispatch: # 允許隨時手動點擊按鈕立即執行
+
+permissions:
+  contents: write
+
+jobs:
+  run-screener:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests pandas tabulate
+
+      - name: Run stock screener
+        run: python screener.py
+
+      - name: Commit and push updated results
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add market_history.csv README.md
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update daily screener report" && git push)
